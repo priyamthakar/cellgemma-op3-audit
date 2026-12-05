@@ -11,9 +11,12 @@ for arg in "$@"; do
 done
 nvidia-smi
 export HF_HUB_ENABLE_HF_TRANSFER=1
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt 'transformers>=5.18.0' hf_transfer scikit-learn
-python -c 'from transformers import Gemma4ForCausalLM; print(Gemma4ForCausalLM.__name__)'
+if [[ ! -d .venv ]]; then
+  python -m venv .venv
+fi
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements.txt 'transformers>=5.18.0' hf_transfer scikit-learn
+.venv/bin/python -c 'from transformers import Gemma4ForCausalLM; print(Gemma4ForCausalLM.__name__)'
 if [[ "$with_tahoex1" == 1 ]]; then
   python -m venv .venv_tahoex1
   .venv_tahoex1/bin/python -m pip install --upgrade pip wheel setuptools
@@ -21,4 +24,4 @@ if [[ "$with_tahoex1" == 1 ]]; then
   .venv_tahoex1/bin/python -m pip install torch packaging
   .venv_tahoex1/bin/python -m pip install tahoe-x1 mygene scikit-learn pandas numpy anndata --no-build-isolation
 fi
-python remote/preflight.py
+.venv/bin/python remote/preflight.py

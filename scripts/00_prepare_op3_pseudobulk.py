@@ -54,6 +54,12 @@ def _sum_rows_raw(adata_backed, row_indices: np.ndarray, col_indices: Optional[n
         arr = np.asarray(blk, dtype=np.float64)
         if col_indices is not None:
             arr = arr[:, col_indices]
+        if not np.all(np.isfinite(arr)):
+            raise ValueError("Raw count chunk contains non-finite values.")
+        if np.any(arr < 0.0):
+            raise ValueError("Raw count chunk contains negative values.")
+        if not np.allclose(arr, np.round(arr), atol=1e-5):
+            raise ValueError("Raw count chunk contains non-integer values.")
         total += arr.sum(axis=0)
     return total
 
@@ -99,21 +105,24 @@ def _matrix_stats(mat: np.ndarray) -> Dict[str, Any]:
     }
 
 
-def _hf_reference_audit(op3_genes: List[str], sample_ctrl: np.ndarray) -> Dict[str, Any]:
+DEFAULT_REVISION = "6212145e0131d3744171739ea5232afc6aaa7c76"
+
+
+def _hf_reference_audit(op3_genes: List[str], sample_ctrl: np.ndarray, revision: Optional[str] = DEFAULT_REVISION) -> Dict[str, Any]:
     """Compare OP3 scale, gene overlap, and tokenizer coverage against official `google/cellgemma-e4b`."""
     from huggingface_hub import hf_hub_download
 
     op3_set = set(op3_genes)
-    out: Dict[str, Any] = {"model_id": MODEL_ID, "controls_sample": {}, "decoder_gene_overlap": {}}
+    out: Dict[str, Any] = {"model_id": MODEL_ID, "revision": revision, "controls_sample": {}, "decoder_gene_overlap": {}}
 
-    p_ctrl = hf_hub_download(MODEL_ID, "controls_sample.json")
+    p_ctrl = hf_hub_download(MODEL_ID, "controls_sample.json", revision=revision)
     ctrl_all = json.loads(Path(p_ctrl).read_text(encoding="utf-8"))
     for ds_name, ds in ctrl_all.items():
         exprs = np.asarray([c["expression"] for c in ds["cells"]], dtype=np.float64)
         out["controls_sample"][ds_name] = _matrix_stats(exprs)
 
     for dec in ("tahoe", "sciplex", "parse"):
-        p_md = hf_hub_download(MODEL_ID, f"decoders/{dec}/mean_delta_global.json")
+        p_md = hf_hub_download(MODEL_ID, f"decoders/{dec}/mean_delta_global.json", revision=revision)
         md = json.loads(Path(p_md).read_text(encoding="utf-8"))
         md_genes = {str(k).upper() for k in md.keys()}
         vals = np.asarray(list(md.values()), dtype=np.float64)
@@ -128,7 +137,7 @@ def _hf_reference_audit(op3_genes: List[str], sample_ctrl: np.ndarray) -> Dict[s
     try:
         from tokenizers import Tokenizer
 
-        p_tok = hf_hub_download(MODEL_ID, "tokenizer.json")
+        p_tok = hf_hub_download(MODEL_ID, "tokenizer.json", revision=revision)
         tok = Tokenizer.from_file(p_tok)
         op3_top1000 = top_genes(sample_ctrl, op3_genes, k=1000).split()
         single_tok = sum(
@@ -190,6 +199,7 @@ def main() -> None:
     ap.add_argument("--use-raw-counts", action="store_true", help="Use clean integer UMI counts from adata.raw.X -> count pseudobulk -> libsize norm -> log1p.")
     ap.add_argument("--protein-coding-only", action="store_true", help="Subset to canonical HGNC protein-coding genes in google/cellgemma-e4b kg_sentences.json.")
     ap.add_argument("--target-depth", type=float, default=1543.0, help="Target library depth for --use-raw-counts (default 1543.0 matching Tahoe Table M.4).")
+    ap.add_argument("--revision", default=DEFAULT_REVISION, help="Pinned google/cellgemma-e4b revision for reference JSONs and tokenizer.")
     ap.add_argument("--skip-hf-audit", action="store_true")
     ap.add_argument("--skip-count-assert", action="store_true")
     args = ap.parse_args()
@@ -220,7 +230,7 @@ def main() -> None:
     if args.protein_coding_only:
         from huggingface_hub import hf_hub_download
 
-        p_kg = hf_hub_download(MODEL_ID, "kg_sentences.json")
+        p_kg = hf_hub_download(MODEL_ID, "kg_sentences.json", revision=args.revision)
         kg_genes = {str(k).upper() for k in json.loads(Path(p_kg).read_text(encoding="utf-8")).keys()}
         keep_idx = [i for i, g in enumerate(raw_all_genes) if g in kg_genes]
         col_indices = np.asarray(keep_idx, dtype=np.int64)
@@ -370,16 +380,24 @@ def main() -> None:
 
     # Normalization audit
     all_deltas = X_treat - X_ctrl_unique[meta_df["ctrl_idx"].to_numpy()]
-    is_int_like_measured = bool(np.allclose(X_ctrl_unique, np.round(X_ctrl_unique), atol=1e-5))
+    if args.use_raw_counts and X_ctrl_counts is not None and X_treat_counts is not None:
+        is_int_like_measured = bool(
+            np.allclose(X_ctrl_counts, np.round(X_ctrl_counts), atol=1e-5)
+            and np.allclose(X_treat_counts, np.round(X_treat_counts), atol=1e-5)
+        )
+    else:
+        is_int_like_measured = bool(np.allclose(X_ctrl_unique, np.round(X_ctrl_unique), atol=1e-5))
     audit: Dict[str, Any] = {
         "op3_shape": [int(adata.n_obs), int(adata.n_vars)],
         "preprocessing_mode": "raw_counts_libsize_log1p" if args.use_raw_counts else "processed_X_mean",
         "protein_coding_only": bool(args.protein_coding_only),
         "target_depth": float(args.target_depth) if args.use_raw_counts else None,
+        "hf_revision": args.revision,
         "delta_units": "natural_log_diff_log1p" if args.use_raw_counts else "processed_X_diff",
         "n_genes_exported": int(len(genes)),
         "is_int_like_manifest": bool(manifest.get("is_int_like", False)),
         "is_int_like_measured_pseudobulk": is_int_like_measured,
+        "raw_counts_validated_nonnegative_int": bool(args.use_raw_counts),
         "plate_well_overlap": int(overlap),
         "min_cells_per_group": int(args.min_cells),
         "donors_verified": observed_donors,
@@ -403,7 +421,7 @@ def main() -> None:
 
     if not args.skip_hf_audit:
         try:
-            audit["cellgemma_hf_reference"] = _hf_reference_audit(genes, X_ctrl_unique[0])
+            audit["cellgemma_hf_reference"] = _hf_reference_audit(genes, X_ctrl_unique[0], revision=args.revision)
         except Exception as exc:
             audit["cellgemma_hf_reference_error"] = str(exc)
 
@@ -428,7 +446,7 @@ def main() -> None:
     checksums_path = args.out_dir / "bundle_checksums.json"
 
     atomic_savez_compressed(bundle_npz_path, **npz_payload)
-    meta_df.to_csv(meta_csv_path, index=False)
+    atomic_write_text(meta_csv_path, meta_df.to_csv(index=False))
     atomic_write_text(fmd_path, json.dumps(fold_mean_deltas))
     atomic_write_text(audit_path, json.dumps(audit, indent=2))
     atomic_write_text(panel_json_path, json.dumps(panel_meta, indent=2))

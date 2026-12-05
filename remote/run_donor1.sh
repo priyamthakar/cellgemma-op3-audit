@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# NOTE: Legacy pre-pinning script; superseded by run_job6_donor1_pinned.sh / run_job2_donors23_frozen.sh.
 set -euo pipefail
 CELLGEMMA_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$CELLGEMMA_ROOT"

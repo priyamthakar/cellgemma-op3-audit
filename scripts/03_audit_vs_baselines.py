@@ -13,7 +13,7 @@ def _safe_pearson(a, b):
     a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
     a, b = a-a.mean(), b-b.mean()
     denom = np.linalg.norm(a)*np.linalg.norm(b)
-    return float(a@b/denom) if denom > 1e-12 else 0.0
+    return float(a@b/denom) if denom > 1e-12 else float("nan")
 
 
 def _safe_spearman(a, b):

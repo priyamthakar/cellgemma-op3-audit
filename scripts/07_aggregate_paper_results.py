@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import zipfile
 from pathlib import Path
 
 import matplotlib
@@ -18,7 +19,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.cellgemma_client import sha256_file, verify_bundle_checksums
+from src.cellgemma_client import atomic_write_text, sha256_directory, sha256_file, verify_bundle_checksums
 
 PINNED_REVISION = "6212145e0131d3744171739ea5232afc6aaa7c76"
 PREVIEW_BANNER = "**[EXPLORATORY PARTIAL PREVIEW — NOT FINAL 3-DONOR PINNED]**"
@@ -48,8 +49,8 @@ CONTRAST_LABELS = {
     "QLoRA_Stage1_Effect_OP3Local": "QLoRA Stage-1 (at OP3-Local)",
     "LocalDecoder_Stage2_Effect": "OP3-Local Stage-2 (at Adapter-Off)",
     "LocalDecoder_Stage2_Effect_QLoRAOn": "OP3-Local Stage-2 (at QLoRA-On)",
-    "Joint_Adaptation_Effect": "Joint Adaptation (2x2 vs Off+Tahoe)",
-    "Interaction": "2x2 Interaction",
+    "Joint_Adaptation_Effect": "Joint Adaptation (2\u00d72 vs Off+Tahoe)",
+    "Interaction": "2\u00d72 Interaction",
 }
 REF_CELLS = {
     "QLoRA_Stage1_Effect": "Tahoe",
@@ -344,8 +345,8 @@ def _factorial_source_issues(source, all_factorial, bundle_sha=None):
     return issues
 
 
-def provenance_audit(root, sources):
-    bundle_dir = root.parent / "data" / "op3_raw_pc_pseudobulk"
+def provenance_audit(root, sources, bundle_dir=None):
+    bundle_dir = Path(bundle_dir) if bundle_dir is not None else (root.parent / "data" / "op3_raw_pc_pseudobulk")
     fold_path = bundle_dir / "fold_mean_deltas.json"
     bundle_path = bundle_dir / "op3_pseudobulk_bundle.npz"
     folds = read_json(fold_path) if fold_path.exists() else {}
@@ -368,15 +369,33 @@ def provenance_audit(root, sources):
                                 fold_mean_present_and_finite=fold_valid,
                                 bundle_sha256=run.get("bundle_sha256"),
                                 bundle_sha256_verified=bool(bundle_sha) and run.get("bundle_sha256") == bundle_sha,
-                                resolved_revision=run.get("resolved_revision"), provenance=source["provenance"]))
+                                resolved_revision=run.get("resolved_revision"),
+                                stage1_generations_sha256=run.get("stage1_generations_sha256"),
+                                provenance=source["provenance"]))
         elif source["group"] == "factorial":
             f_issues = _factorial_source_issues(source, all_factorial, bundle_sha=bundle_sha)
             src_dir = Path(source["path"]).parent
             eval_dir = (Path(source["run_summary_path"]).parent if source.get("run_summary_path")
                         else (src_dir / Path(source["path"]).name.removeprefix("causal_")))
-            pred_npz_present = (eval_dir / "predictions.npz").is_file()
-            adapter_weights_present = ((src_dir / "adapter" / "adapter" / "adapter_model.safetensors").is_file()
-                                       if source["method"].startswith("eval_4bit_qlora_") else None)
+            pred_npz_path = eval_dir / "predictions.npz"
+            pred_npz_present = pred_npz_path.is_file()
+            pred_npz_sha = sha256_file(pred_npz_path) if pred_npz_present else None
+            pred_npz_valid = False
+            if pred_npz_present and zipfile.is_zipfile(pred_npz_path):
+                try:
+                    with np.load(pred_npz_path, allow_pickle=False) as zf:
+                        pred_key = next((k for k in ("pred_expr", "pred_lfc", "pred_delta") if k in zf), None)
+                        if pred_key is not None and np.isfinite(zf[pred_key]).all():
+                            pred_npz_valid = True
+                except Exception:
+                    pred_npz_valid = False
+            adapter_dir = src_dir / "adapter" / "adapter"
+            adapter_weights_path = adapter_dir / "adapter_model.safetensors"
+            is_qlora_arm = source["method"].startswith("eval_4bit_qlora_")
+            adapter_weights_present = adapter_weights_path.is_file() if is_qlora_arm else None
+            adapter_dir_sha = sha256_directory(adapter_dir) if is_qlora_arm and adapter_weights_present else None
+            adapter_file_sha = sha256_file(adapter_weights_path) if is_qlora_arm and adapter_weights_present else None
+            adapter_hash_ok = (adapter_dir_sha == run.get("lora_adapter_sha256")) if is_qlora_arm else None
             factorial_records.append(dict(
                 donor=source["donor"], method=source["method"],
                 mean_source=run.get("mean_source"), load_in_4bit=run.get("load_in_4bit"),
@@ -389,13 +408,25 @@ def provenance_audit(root, sources):
                 fold_mean_present_and_finite=fold_valid,
                 resolved_revision=run.get("resolved_revision"),
                 local_predictions_npz_present=pred_npz_present,
+                local_predictions_npz_valid=pred_npz_valid if pred_npz_present else False,
+                local_predictions_npz_sha256=pred_npz_sha,
                 local_adapter_weights_present=adapter_weights_present,
+                local_adapter_dir_sha256=adapter_dir_sha,
+                local_adapter_weights_sha256=adapter_file_sha,
+                local_adapter_hash_verified=adapter_hash_ok,
                 verified=not f_issues and fold_valid, issues=f_issues,
             ))
     all_local_binaries = bool(factorial_records) and all(
         r["local_predictions_npz_present"] and (r["local_adapter_weights_present"] is not False)
         for r in factorial_records
     )
+    all_local_hashes = bool(factorial_records) and all(
+        r["local_predictions_npz_present"] and r["local_predictions_npz_valid"]
+        and (not r["method"].startswith("eval_4bit_qlora_") or r["local_adapter_hash_verified"] is True)
+        for r in factorial_records
+    )
+    scope = ("metadata_stage1_and_local_binary_hashes_verified"
+             if all_local_hashes else "metadata_and_stage1_hashes_verified")
     return dict(fold_mean_deltas_path=_rel_posix(str(fold_path), root.parent), fold_mean_deltas_sha256=fold_sha,
                 fold_mean_deltas_checksum_verified=fold_checksum_verified,
                 bundle_sha256=bundle_sha, records=records, factorial_records=factorial_records,
@@ -403,8 +434,9 @@ def provenance_audit(root, sources):
                     r["mean_source_verified"] and r["fold_mean_present_and_finite"] and r["bundle_sha256_verified"] for r in records),
                 all_factorial_provenance_verified=fold_checksum_verified and bool(factorial_records) and all(
                     r["verified"] for r in factorial_records),
-                factorial_provenance_scope="metadata_and_stage1_hashes_verified",
-                all_factorial_local_binaries_present=all_local_binaries)
+                factorial_provenance_scope=scope,
+                all_factorial_local_binaries_present=all_local_binaries,
+                all_factorial_local_hashes_verified=all_local_hashes)
 
 
 def paired_wide(methods):
@@ -893,14 +925,14 @@ def write_table(rows, path, preview=False):
                         "n_drugs", "n_donors_present", "donors_included", "status"] if c in df.columns]
     rest = [c for c in df.columns if c not in lead]
     df = df[lead + rest]
-    df.to_csv(path.with_suffix(".csv"), index=False)
+    atomic_write_text(path.with_suffix(".csv"), df.to_csv(index=False))
     def fmt(x):
         if x is None or (isinstance(x, float) and not np.isfinite(x)):
             return ""
         return (f"{x:.6g}" if isinstance(x, float) else str(x)).replace("|", "\\|").replace("\n", " ")
     text = "| " + " | ".join(df.columns) + " |\n| " + " | ".join(["---"]*len(df.columns)) + " |\n"
     text += "\n".join("| " + " | ".join(fmt(v) for v in row) + " |" for row in df.itertuples(index=False, name=None))
-    path.with_suffix(".md").write_text((PREVIEW_BANNER + "\n\n" if preview else "") + text + "\n\n" + CI_NOTE + ".\n" + ("No available runs.\n" if df.empty else ""), encoding="utf-8")
+    atomic_write_text(path.with_suffix(".md"), (PREVIEW_BANNER + "\n\n" if preview else "") + text + "\n\n" + CI_NOTE + ".\n" + ("No available runs.\n" if df.empty else ""))
 
 
 def _format_forest_label(row):
@@ -927,17 +959,30 @@ def _format_forest_label(row):
     return f"{label} (n={n_donors})"
 
 
-def forest(ax, rows, title, metric=METRICS[0], xlabel=None, zero_line=True):
+COMPARATOR_COLORS = {
+    "Matched - Reassigned": "#0072B2",
+    "Matched - Reassigned_uniform": "#56B4E9",
+    "Matched - MeanShift": "#009E73",
+    "Matched - FoldLocal_MeanShift": "#D55E00",
+    "Matched - GroupedCV_Ridge": "#CC79A7",
+}
+
+
+def forest(ax, rows, title, metric=METRICS[0], xlabel=None, zero_line=True, group_dividers=False):
     usable = [r for r in rows if r.get("metric") == metric and r.get("estimate") is not None and np.isfinite(r["estimate"])]
     if not usable:
         ax.text(.5, .5, "Awaiting results", ha="center", va="center", transform=ax.transAxes)
         ax.set_title(title)
         return
     labels = []
+    prev_method = None
     for i, r in enumerate(usable):
         labels.append(_format_forest_label(r))
         lo, hi, val = r.get("ci95_lo"), r.get("ci95_hi"), r["estimate"]
-        color = PALETTE[i % len(PALETTE)]
+        color = COMPARATOR_COLORS.get(r.get("contrast"), PALETTE[i % len(PALETTE)])
+        if group_dividers and prev_method is not None and r.get("method") != prev_method:
+            ax.axhline(i - 0.5, color="0.88", lw=0.7)
+        prev_method = r.get("method")
         if lo is not None and hi is not None and np.isfinite([lo, hi]).all():
             ax.hlines(i, lo, hi, color=color, linewidth=2)
             ax.plot([lo, hi], [i, i], "|", color=color)
@@ -965,7 +1010,7 @@ def figures(tables, out, common):
     fig, axes = plt.subplots(2, 1, figsize=(12, max(8.5, len(frozen_causal) * .13)), layout="constrained", gridspec_kw={"height_ratios": [1, 2.2]})
     historical = any("historical_unpinned" in r.get("provenance", "") for r in tables[0])
     forest(axes[0], tables[0], "Frozen unseen audit" + (" (includes historical unpinned runs)" if historical else ""))
-    forest(axes[1], frozen_causal, "Frozen causal controls: matched minus comparator")
+    forest(axes[1], frozen_causal, "Frozen causal controls: matched minus comparator", group_dividers=True)
     save(fig, "fig1_frozen_audit_and_causal_gate")
     if tables[2]:
         fig, axes = plt.subplots(2, 1, figsize=(12, 10), layout="constrained", gridspec_kw={"height_ratios": [1, 1.3]})
@@ -993,7 +1038,8 @@ def figures(tables, out, common):
             values = f.set_index("drug").reindex(drug_order)[METRICS[0]]
             st = style_map.get(method, dict(color=PALETTE[i % len(PALETTE)], ls="-", marker="o"))
             ax.plot(range(len(drug_order)), values, linestyle=st["ls"], marker=st["marker"],
-                    ms=3.6, lw=1.1, color=st["color"], label=METHOD_LABELS.get(method, method))
+                    ms=4.2, lw=(1.5 if st["ls"] == "-" else 1.3), alpha=0.88,
+                    color=st["color"], label=METHOD_LABELS.get(method, method))
         ax.set_xticks(range(len(drug_order)), drug_order, rotation=60, ha="right")
         ax.legend(loc="upper left", bbox_to_anchor=(1, 1), fontsize=8, frameon=True)
     else:
@@ -1038,11 +1084,193 @@ def certification_issues(groups, sources, group, methods, donors, canonical_ids,
     return issues
 
 
-def run(results_root, out_dir, n_boot=2000, seed=42, allow_partial_preview=False, require_complete_campaign=False):
+def compute_posthoc_controls(bundle_dir, root, groups, common, n_boot, seed, draws, pathway_diagnostics):
+    """Compute post-hoc audit controls from saved bundle, baselines, oracle, and pathway tables."""
+    out = {}
+    neg_intervals, pos_intervals, zero_spanning, total_intervals = [], [], 0, 0
+    for row in pathway_diagnostics or []:
+        if row.get("condition") not in {"Matched_minus_Reassigned", "Matched_minus_Reassigned_uniform"}:
+            continue
+        for pw in ("ifng", "ifna"):
+            lo = row.get(f"{pw}_drug_spearman_ci95_lo")
+            hi = row.get(f"{pw}_drug_spearman_ci95_hi")
+            est = row.get(f"{pw}_drug_spearman")
+            if lo is None or hi is None or not np.isfinite([lo, hi]).all():
+                continue
+            total_intervals += 1
+            rec = dict(donor=row.get("donor"), group=row.get("group"), method=row.get("method"),
+                       condition=row.get("condition"), pathway=pw, estimate=est, ci95_lo=lo, ci95_hi=hi,
+                       n_finite_boot=row.get(f"{pw}_n_finite_boot"))
+            if lo > 0:
+                pos_intervals.append(rec)
+            elif hi < 0:
+                neg_intervals.append(rec)
+            else:
+                zero_spanning += 1
+    out["pathway_ci_summary"] = dict(
+        total_matched_minus_reassigned_intervals=total_intervals,
+        strictly_positive=len(pos_intervals),
+        strictly_negative=len(neg_intervals),
+        spanning_zero=zero_spanning,
+        positive_records=pos_intervals,
+        negative_records=neg_intervals,
+    )
+
+    bundle_path = Path(bundle_dir) / "op3_pseudobulk_bundle.npz"
+    meta_path = Path(bundle_dir) / "op3_pseudobulk_meta.csv"
+    if not (bundle_path.is_file() and zipfile.is_zipfile(bundle_path) and meta_path.is_file() and common):
+        return clean(out)
+
+    with np.load(bundle_path, allow_pickle=False) as z:
+        if not {"X_ctrl_unique", "X_treat", "genes"} <= set(z.files):
+            return clean(out)
+        X_ctrl = z["X_ctrl_unique"].astype(np.float64)
+        X_treat = z["X_treat"].astype(np.float64)
+        genes = [str(g) for g in z["genes"]]
+    meta = pd.read_csv(meta_path)
+    if not {"donor_id", "sm_name", "cell_type", "ctrl_idx", "is_seen_drug", "stratum_id"} <= set(meta.columns):
+        return clean(out)
+    seen_mask = meta["is_seen_drug"].astype(str).str.lower().isin(["true", "1", "1.0"]).to_numpy()
+    donors = ["Donor 1", "Donor 2", "Donor 3"]
+    if not set(donors) <= set(meta["donor_id"].astype(str)):
+        return clean(out)
+
+    def _p_rows(a, b):
+        ac, bc = a - a.mean(1, keepdims=True), b - b.mean(1, keepdims=True)
+        denom = np.linalg.norm(ac, axis=1) * np.linalg.norm(bc, axis=1)
+        return np.where(denom > 1e-12, (ac * bc).sum(1) / denom, np.nan)
+
+    def _r_rows(a, b):
+        return np.sqrt(np.mean((a - b) ** 2, axis=1))
+
+    # 1. Drug-blind CellType_MeanShift on unseen (K=28) and seen (K=110), plus paired Ridge contrast
+    for split_name, is_seen_eval in [("unseen", False), ("seen", True)]:
+        rows_ct, rows_ridge = [], []
+        for n, d in enumerate(donors, start=1):
+            tr_m = (meta["donor_id"] != d).to_numpy() & seen_mask
+            te_m = (meta["donor_id"] == d).to_numpy() & (seen_mask if is_seen_eval else ~seen_mask)
+            if not tr_m.any() or not te_m.any():
+                continue
+            tr_deltas = X_treat[tr_m] - X_ctrl[meta.loc[tr_m, "ctrl_idx"].to_numpy(int)]
+            tr_cts = meta.loc[tr_m, "cell_type"].astype(str).to_numpy()
+            ct_means = {ct: tr_deltas[tr_cts == ct].mean(axis=0) for ct in np.unique(tr_cts)}
+            te_df = meta.loc[te_m].reset_index(drop=True)
+            te_ctrl = X_ctrl[te_df["ctrl_idx"].to_numpy(int)]
+            te_true = X_treat[te_m] - te_ctrl
+            pred = np.vstack([np.maximum(0.0, te_ctrl[i] + ct_means[str(te_df.loc[i, "cell_type"])]) - te_ctrl[i]
+                              for i in range(len(te_df))])
+            pc, rc = _p_rows(pred, te_true), _r_rows(pred, te_true)
+            for i in range(len(te_df)):
+                rows_ct.append(dict(donor=d, drug=str(te_df.loc[i, "sm_name"]),
+                                    cell_type=str(te_df.loc[i, "cell_type"]),
+                                    stratum_id=str(te_df.loc[i, "stratum_id"]),
+                                    delta_natlog_pearson=float(pc[i]), delta_natlog_rmse=float(rc[i])))
+            if not is_seen_eval:
+                pcsv = root / f"donor{n}_unseen_pinned/causal_strict_zs_tahoe/per_stratum_paired_metrics.csv"
+                if pcsv.is_file():
+                    pdf = pd.read_csv(pcsv)
+                    if {"ridge_pearson", "ridge_rmse"} <= set(pdf.columns):
+                        for _, rr in pdf.iterrows():
+                            rows_ridge.append(dict(donor=d, drug=str(rr["sm_name"]),
+                                                   cell_type=str(rr["cell_type"]),
+                                                   stratum_id=str(rr["stratum_id"]),
+                                                   delta_natlog_pearson=float(rr["ridge_pearson"]),
+                                                   delta_natlog_rmse=float(rr["ridge_rmse"])))
+        if rows_ct:
+            df_ct = pd.DataFrame(rows_ct)
+            drugs = common if not is_seen_eval else sorted(set.intersection(*(set(g["drug"]) for _, g in df_ct.groupby("donor"))))
+            if set(drugs) <= set.intersection(*(set(g["drug"]) for _, g in df_ct.groupby("donor"))):
+                use_draws = draws if not is_seen_eval else None
+                est_ct, _, _, d_used = joint_bootstrap(df_ct, METRICS[:2], n_boot, seed, drugs, use_draws)
+                out[f"celltype_meanshift_{split_name}"] = est_ct
+                if rows_ridge:
+                    m = pd.DataFrame(rows_ridge).merge(df_ct, on=["donor", "drug", "cell_type", "stratum_id"], suffixes=("_ridge", "_ct"))
+                    diff = m[["donor", "drug", "cell_type", "stratum_id"]].copy()
+                    diff[METRICS[0]] = m[f"{METRICS[0]}_ridge"] - m[f"{METRICS[0]}_ct"]
+                    diff[METRICS[1]] = m[f"{METRICS[1]}_ridge"] - m[f"{METRICS[1]}_ct"]
+                    out["groupedcv_ridge_minus_celltype_meanshift_unseen"], _, _, _ = joint_bootstrap(diff, METRICS[:2], n_boot, seed, drugs, d_used)
+
+    # 2. Paired expr_raw - Tx1 contrasts
+    for split_name in ["unseen", "seen"]:
+        dfs = {"tx1": [], "expr_raw": []}
+        for n, d in enumerate(donors, start=1):
+            for mode in ["tx1", "expr_raw"]:
+                p = root / "tahoex1_control" / f"donor{n}_{split_name}_{mode}/predictions.npz"
+                if not p.is_file():
+                    p = p.with_name("preds.npz")
+                if p.is_file():
+                    dfs[mode].append(prediction_metrics(p, d))
+        if len(dfs["tx1"]) == 3 and len(dfs["expr_raw"]) == 3:
+            df_tx, df_er = pd.concat(dfs["tx1"], ignore_index=True), pd.concat(dfs["expr_raw"], ignore_index=True)
+            drugs = common if split_name == "unseen" else sorted(set.intersection(*(set(g["drug"]) for _, g in df_tx.groupby("donor"))))
+            m = df_er.merge(df_tx, on=["donor", "drug", "cell_type", "stratum_id"], suffixes=("_er", "_tx"))
+            diff = m[["donor", "drug", "cell_type", "stratum_id"]].copy()
+            diff[METRICS[0]] = m[f"{METRICS[0]}_er"] - m[f"{METRICS[0]}_tx"]
+            diff[METRICS[1]] = m[f"{METRICS[1]}_er"] - m[f"{METRICS[1]}_tx"]
+            est, _, _, _ = joint_bootstrap(diff, METRICS[:2], n_boot, seed, drugs, draws if split_name == "unseen" else None)
+            out[f"tahoex1_paired_expr_raw_minus_tx1_{split_name}"] = est
+
+    # 3. Oracle equal-drug vs stratum-mean RMSE + true-magnitude selection under identical Eq. M.8 rule
+    fold_path = Path(bundle_dir) / "fold_mean_deltas.json"
+    if fold_path.is_file():
+        fmd = read_json(fold_path)
+        idx_map = {str(sid): i for i, sid in enumerate(meta["stratum_id"])}
+        oracle_diag = {}
+        for n, d in enumerate(donors, start=1):
+            op = root / f"donor{n}_local_decoder_gt/oracle_gt_eval.json"
+            if not op.is_file() or d not in fmd:
+                continue
+            oe = read_json(op)
+            odf = pd.DataFrame(oe.get("strata", []))
+            if odf.empty:
+                continue
+            om = odf.merge(meta[["stratum_id", "sm_name", "cell_type", "ctrl_idx"]], on="stratum_id", how="left")
+            eq_drug = om.groupby("sm_name").apply(lambda g: g.groupby("cell_type")["rmse"].mean().mean(), include_groups=False).mean()
+            base_vec = np.array([fmd[d][g] for g in genes], dtype=np.float64)
+            tm_rmses = []
+            for _, row in om.iterrows():
+                i = idx_map[str(row["stratum_id"])]
+                c, t = X_ctrl[int(row["ctrl_idx"])], X_treat[i]
+                b = np.maximum(0.0, c + base_vec)
+                res = t - b
+                cand = np.where(np.abs(res) >= 0.05)[0]
+                if len(cand) > 256:
+                    cand = np.array(sorted(cand.tolist(), key=lambda j: (-abs(res[j]), genes[j]))[:256], dtype=int)
+                pred = b.copy()
+                pred[cand] = t[cand]
+                tm_rmses.append(float(np.sqrt(np.mean((pred - t) ** 2))))
+            om["tm_rmse"] = tm_rmses
+            eq_drug_tm = om.groupby("sm_name").apply(lambda g: g.groupby("cell_type")["tm_rmse"].mean().mean(), include_groups=False).mean()
+            oracle_diag[d] = dict(oracle_stratum_rmse=float(odf["rmse"].mean()),
+                                  oracle_equal_drug_rmse=float(eq_drug),
+                                  true_magnitude_stratum_rmse=float(np.mean(tm_rmses)),
+                                  true_magnitude_equal_drug_rmse=float(eq_drug_tm))
+        if oracle_diag:
+            out["oracle_equal_drug_and_true_magnitude_rmse"] = oracle_diag
+
+    # 4. QLoRA paired sign-accuracy difference-in-gains (Matched - Length-conditioned Null)
+    fact = groups.get("factorial") or {}
+    if "eval_4bit_off_tahoe" in fact and "eval_4bit_qlora_tahoe" in fact:
+        off_df = pd.concat(fact["eval_4bit_off_tahoe"], ignore_index=True)
+        on_df = pd.concat(fact["eval_4bit_qlora_tahoe"], ignore_index=True)
+        if {"stage1_sign_acc", "stage1_reassigned_sign_acc"} <= set(off_df.columns) and {"stage1_sign_acc", "stage1_reassigned_sign_acc"} <= set(on_df.columns):
+            mm = on_df.merge(off_df, on=["donor", "drug", "cell_type", "stratum_id"], suffixes=("_on", "_off"))
+            if not mm.empty:
+                sd = mm[["donor", "drug", "cell_type", "stratum_id"]].copy()
+                sd["sign_acc_matched_minus_length_null_gain"] = (
+                    (mm["stage1_sign_acc_on"] - mm["stage1_sign_acc_off"])
+                    - (mm["stage1_reassigned_sign_acc_on"] - mm["stage1_reassigned_sign_acc_off"])
+                )
+                est_s, _, _, _ = joint_bootstrap(sd, ["sign_acc_matched_minus_length_null_gain"], n_boot, seed, common, draws)
+                out["qlora_sign_acc_matched_minus_length_null_gain"] = est_s[0]
+    return clean(out)
+
+
+def run(results_root, out_dir, n_boot=2000, seed=42, allow_partial_preview=False, require_complete_campaign=False, bundle_dir=None):
     root, out = Path(results_root), Path(out_dir)
     if n_boot < 1:
         raise ValueError("n_boot must be positive")
-    bundle_dir = root.parent / "data" / "op3_raw_pc_pseudobulk"
+    bundle_dir = Path(bundle_dir) if bundle_dir is not None else (root.parent / "data" / "op3_raw_pc_pseudobulk")
     verified = verify_bundle_checksums(bundle_dir) if bundle_dir.is_dir() else {}
     bundle_sha = verified.get("op3_pseudobulk_bundle.npz")
     groups, sources, warnings = discover(root)
@@ -1054,7 +1282,7 @@ def run(results_root, out_dir, n_boot=2000, seed=42, allow_partial_preview=False
         canonical_ids = {donor: set(meta.loc[(meta.donor_id == donor) & ~seen, "stratum_id"]) for donor in required}
     issues = certification_issues(groups, sources, "frozen", FROZEN, required, canonical_ids, bundle_sha=bundle_sha)
     factorial_issues = certification_issues(groups, sources, "factorial", FACTORIAL, required, canonical_ids, bundle_sha=bundle_sha)
-    audit = provenance_audit(root, sources)
+    audit = provenance_audit(root, sources, bundle_dir=bundle_dir)
     if not bundle_dir.is_dir():
         issues.append("Canonical bundle directory missing")
     elif not verified or not audit["all_calibration_checks_verified"]:
@@ -1127,6 +1355,7 @@ def run(results_root, out_dir, n_boot=2000, seed=42, allow_partial_preview=False
                    per_donor_factorial_contrasts=compute_per_donor_factorial_contrasts(paired, common, n_boot, seed, draws),
                    bf16_to_4bit_bridge=compute_bf16_to_4bit_bridge(paired, common, n_boot, seed, draws),
                    clean_baselines_summary=load_clean_baselines_summary(root),
+                   posthoc_controls=compute_posthoc_controls(bundle_dir, root, groups, common, n_boot, seed, draws, pathway_diagnostics),
                    stage1_diagnostics=stage1_diagnostics, pathway_diagnostics=pathway_diagnostics,
                    secondary_metrics=secondary_metrics,
                    ci_note=CI_NOTE, n_boot=n_boot, seed=seed, expected_n_drugs=28,
@@ -1139,7 +1368,7 @@ def run(results_root, out_dir, n_boot=2000, seed=42, allow_partial_preview=False
                    warnings=warnings,
                    tables=dict(zip(TABLES, tables)),
                    **donor_tags(present_donors))
-    (out / "paper_summary.json").write_text(json.dumps(clean(summary), indent=2, allow_nan=False), encoding="utf-8")
+    atomic_write_text(out / "paper_summary.json", json.dumps(clean(summary), indent=2, allow_nan=False))
     figures(tables, out / "figures", common)
     print(f"Wrote {out}: {len(common)} common unseen drugs; {summary['n_donors_present']} donor(s)")
     for warning in warnings:
@@ -1151,13 +1380,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results-root", type=Path, default=Path("results_raw_pc"))
     parser.add_argument("--out-dir", type=Path, default=Path("paper"))
+    parser.add_argument("--bundle-dir", type=Path, default=None)
     parser.add_argument("--n-boot", type=int, default=2000)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--allow-partial-preview", action="store_true")
     parser.add_argument("--require-complete-campaign", action="store_true")
     args = parser.parse_args()
     run(args.results_root, args.out_dir, args.n_boot, args.seed, args.allow_partial_preview,
-        args.require_complete_campaign)
+        args.require_complete_campaign, args.bundle_dir)
 
 
 if __name__ == "__main__":

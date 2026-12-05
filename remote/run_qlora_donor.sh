@@ -51,18 +51,19 @@ push_results() {
 }
 
 if [[ -f "${ADAPTER_PATH}/adapter_config.json" && -f "${ADAPTER_PROV}" ]]; then
-  "${PY}" - "${ADAPTER_PROV}" "${DONOR}" "${BUNDLE}" "${ADAPTER_PATH}" <<'PYTHON'
+  "${PY}" - "${ADAPTER_PROV}" "${DONOR}" "${BUNDLE}" "${ADAPTER_PATH}" "${REV}" <<'PYTHON'
 import json
 import sys
 from pathlib import Path
 from src.cellgemma_client import sha256_file, validate_fold_artifact_provenance
 
-path, expected_donor, bundle, adapter = sys.argv[1:]
+path, expected_donor, bundle, adapter, rev = sys.argv[1:]
 donor = json.loads(Path(path).read_text(encoding="utf-8-sig")).get("test_donor")
 if donor != expected_donor:
     sys.exit(f"ERROR: Adapter donor mismatch: {donor!r}, expected {expected_donor!r}")
 validate_fold_artifact_provenance(
     Path(adapter), "qlora", expected_donor, sha256_file(Path(bundle) / "op3_pseudobulk_bundle.npz"),
+    expected_revision=rev,
 )
 PYTHON
   if [[ -f "${OUT}/causal_eval_4bit_qlora_op3_local/causal_control_summary.json" ]]; then
@@ -139,7 +140,7 @@ CELLGEMMA_SDPA_MATH_ONLY="${INFER_SDPA_MATH_ONLY:-0}" "${PY}" scripts/01_run_cel
   --mean-source fold_local \
   --revision "${REV}" \
   --load-in-4bit \
-  --batch-size "${EVAL_BATCH_SIZE:-16}" \
+  --batch-size "${EVAL_BATCH_SIZE:-8}" \
   --max-new-tokens 2048 \
   --save-token-ids \
   --require-cuda \
@@ -182,7 +183,7 @@ CELLGEMMA_SDPA_MATH_ONLY="${INFER_SDPA_MATH_ONLY:-0}" "${PY}" scripts/01_run_cel
   --revision "${REV}" \
   --load-in-4bit \
   --lora-adapter "${ADAPTER_PATH}" \
-  --batch-size "${EVAL_BATCH_SIZE:-16}" \
+  --batch-size "${EVAL_BATCH_SIZE:-8}" \
   --max-new-tokens 2048 \
   --save-token-ids \
   --require-cuda \

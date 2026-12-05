@@ -568,7 +568,7 @@ def run(args):
     paired['stage1_emitted_fraction'] = matched['stage1_emitted_gene_frac'].to_numpy()
     paired['stage1_reassigned_sign_acc_n_finite_perms'] = reassigned_n_finite_perms
     paired['stage1_uniform_sign_acc_n_finite_perms'] = uniform_n_finite_perms
-    paired.to_csv(args.out_dir/'per_stratum_paired_metrics.csv', index=False)
+    atomic_write_text(args.out_dir/'per_stratum_paired_metrics.csv', paired.to_csv(index=False))
     eligible = (args.subset == 'unseen_drugs' and getattr(args, 'gene_scope', 'full_genome') == 'full_genome'
                 and em.sm_name.nunique() == 28 and args.n_perms >= 20 and n_uniform >= 200 and args.n_boot >= 1000)
     uniform_diag = reassignment_diagnostics(em, uniform_maps)
@@ -597,7 +597,7 @@ def run(args):
         if row['condition'].startswith('Matched_hf_reference'):
             row['parser_mode'] = 'hf_reference'
             row['clamp_nonneg'] = row['condition'] != 'Matched_hf_reference_noclamp'
-    pd.DataFrame(rows).to_csv(args.out_dir/'causal_control_summary.csv', index=False)
+    atomic_write_text(args.out_dir/'causal_control_summary.csv', pd.DataFrame(rows).to_csv(index=False))
     atomic_write_text(args.out_dir/'causal_control_summary.json', json.dumps(clean(output), indent=2, allow_nan=False))
     print(pd.DataFrame(rows)[['condition', 'delta_natlog_pearson', 'delta_natlog_pearson_ci95_lo',
                               'delta_natlog_pearson_ci95_hi', 'stage1_sign_accuracy']].to_string(index=False))

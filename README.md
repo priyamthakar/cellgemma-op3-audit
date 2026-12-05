@@ -13,7 +13,7 @@
 3. **2×2 QLoRA × Local-Decoder Factorial Rescue Test:**
    Per [PROTOCOL_LOCK.md](file:///E:/CellGemma/PROTOCOL_LOCK.md), after all `15/15` frozen arms returned `NO_DRUG_SPECIFIC_STAGE1_SIGNAL`, 4-bit NF4 QLoRA (2 epochs, Eq. M.8 alternating targets, explicit `--allow-negative-stage1-gate` opt-in) was crossed with `{Shipped Tahoe Decoder, OP3-Local Eq. M.10 Decoder}` across all 3 donors.
 4. **Publication Aggregation:**
-   [scripts/07_aggregate_paper_results.py](file:///E:/CellGemma/scripts/07_aggregate_paper_results.py) runs a shared drug-cluster bootstrap (`n_boot=2000`, `seed=42`, equal cell-type within donor/drug, equal donor, equal drug weighting) and writes certified tables, figures, and JSON outputs to [paper/](file:///E:/CellGemma/paper) (summarized in [paper/RESULTS_SUMMARY.md](file:///E:/CellGemma/paper/RESULTS_SUMMARY.md)).
+   [scripts/07_aggregate_paper_results.py](file:///E:/CellGemma/scripts/07_aggregate_paper_results.py) runs a shared drug-cluster bootstrap (`n_boot=2000`, `seed=42`, equal cell-type within donor/drug, equal donor, equal drug weighting) and writes certified tables, figures, and JSON outputs to [paper/](file:///E:/CellGemma/paper), synthesized in [paper/RESULTS_SUMMARY.md](file:///E:/CellGemma/paper/RESULTS_SUMMARY.md) and the sole-author manuscript [paper/MANUSCRIPT.md](file:///E:/CellGemma/paper/MANUSCRIPT.md) with companion graphical abstract [paper/figures/graphical_abstract.png](file:///E:/CellGemma/paper/figures/graphical_abstract.png) and rebuild notes [paper/figures/GRAPHICAL_ABSTRACT_BIORENDER_GUIDE.md](file:///E:/CellGemma/paper/figures/GRAPHICAL_ABSTRACT_BIORENDER_GUIDE.md).
 
 ---
 
@@ -43,7 +43,12 @@ E:\CellGemma\
 ├── tests\                                     # Full local CPU verification suite (`pytest`)
 ├── data\op3_raw_pc_pseudobulk\                # Canonical checksummed OP3 bundle (gitignored)
 ├── results_raw_pc\                            # Complete 3-donor pinned, factorial, Tahoe-x1 & baseline artifacts
-└── paper\                                     # Certified publication tables, vector/PNG figures, summary & report
+└── paper\                                     # Manuscript, results summary, tables, figures & certified JSON
+    ├── MANUSCRIPT.md                          # Complete sole-author research manuscript
+    ├── RESULTS_SUMMARY.md                     # Quantitative audit tables & provenance inventory
+    ├── paper_summary.json                     # Deterministic 3-donor summary & provenance JSON
+    ├── tables\                                # table1–table5 (.csv and .md)
+    └── figures\                               # fig1–fig4 (.png/.svg), graphical_abstract.png & BioRender guide
 ```
 
 ---
@@ -65,4 +70,10 @@ python scripts\07_aggregate_paper_results.py `
   --require-complete-campaign
 ```
 
-See [paper/RESULTS_SUMMARY.md](file:///E:/CellGemma/paper/RESULTS_SUMMARY.md) for the complete 3-donor findings and provenance inventory.
+## Paper & Visual Deliverables
+
+- **Manuscript:** [paper/MANUSCRIPT.md](file:///E:/CellGemma/paper/MANUSCRIPT.md)
+- **Results & Provenance Summary:** [paper/RESULTS_SUMMARY.md](file:///E:/CellGemma/paper/RESULTS_SUMMARY.md)
+- **Certified Summary JSON:** [paper/paper_summary.json](file:///E:/CellGemma/paper/paper_summary.json)
+- **Graphical Abstract (BioRender-style):** [paper/figures/graphical_abstract.png](file:///E:/CellGemma/paper/figures/graphical_abstract.png)
+- **BioRender Rebuild Guide:** [paper/figures/GRAPHICAL_ABSTRACT_BIORENDER_GUIDE.md](file:///E:/CellGemma/paper/figures/GRAPHICAL_ABSTRACT_BIORENDER_GUIDE.md)

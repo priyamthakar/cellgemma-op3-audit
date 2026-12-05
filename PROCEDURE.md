@@ -21,13 +21,16 @@ python scripts\00_prepare_op3_pseudobulk.py `
   --op3-h5ad "E:\Virtual Cell Paper\cmonge_reusability\data\op3\GSE279945_sc_counts_processed.h5ad" `
   --manifest "E:\Virtual Cell Paper\cmonge_reusability\manifests\stage1_op3_manifest.json" `
   --hallmark-json "E:\Virtual Cell Paper\cmonge_reusability\manifests\hallmark_gene_sets.json" `
-  --out-dir "E:\CellGemma\data\op3_raw_pc_pseudobulk"
+  --out-dir "E:\CellGemma\data\op3_raw_pc_pseudobulk" `
+  --use-raw-counts `
+  --protein-coding-only `
+  --target-depth 1543.0
 ```
 
 **Pass Gate for Phase 0:**
 - All tests pass (`0` failed).
 - `data/op3_raw_pc_pseudobulk/bundle_checksums.json`, `normalization_audit.json`, `op3_pseudobulk_meta.csv`, `op3_pseudobulk_bundle.npz`, and `fold_mean_deltas.json` exist and pass `verify_bundle_checksums()`.
-- `13,691` protein-coding genes, integer raw counts normalized to depth `1,543` + `log1p`, `24` pure DMSO controls, and `104 / 104 / 107` unseen strata across Donors 1–3 (`28` common unseen drugs).
+- `13,691` protein-coding genes, integer raw counts normalized to depth `1,543` + `log1p`, `24` pure DMSO controls, and `104`, `104`, and `107` unseen strata across Donors 1–3 (`28` common unseen drugs).
 
 ---
 
@@ -89,8 +92,9 @@ Run [remote/run_job3_tahoex1.sh](file:///E:/CellGemma/remote/run_job3_tahoex1.sh
 
 ## Phase 5 — Local CPU Causal Standardization, Aggregation & Verification
 
-1. Upgrade/verify any frozen causal-control CSVs on local CPU so all 27 arms share the uniform 32-column schema via [scripts/05_causal_control_and_baselines.py](file:///E:/CellGemma/scripts/05_causal_control_and_baselines.py).
-2. Run deterministic publication aggregation and full unit tests locally:
+1. Optionally synchronize remote Donor 2/3 LFS checkpoints and prediction caches locally via [remote/hf_sync.py](file:///E:/CellGemma/remote/hf_sync.py) so all factorial binaries pass local verification (`all_factorial_local_binaries_present=true`).
+2. Upgrade/verify any frozen causal-control CSVs on local CPU so all 27 arms share the uniform 32-column schema via [scripts/05_causal_control_and_baselines.py](file:///E:/CellGemma/scripts/05_causal_control_and_baselines.py).
+3. Run deterministic publication aggregation and full unit tests locally (`110` tests):
 
 ```powershell
 cd E:\CellGemma
@@ -104,4 +108,4 @@ python scripts\07_aggregate_paper_results.py `
 python -m pytest -v
 ```
 
-All verified tables (`paper/tables/table1`–`table5`), figures (`paper/figures/fig1`–`fig4` `.png`/`.svg`), [paper/paper_summary.json](file:///E:/CellGemma/paper/paper_summary.json), and [paper/RESULTS_SUMMARY.md](file:///E:/CellGemma/paper/RESULTS_SUMMARY.md) reside strictly in `E:\CellGemma\paper\`.
+All verified manuscript and publication deliverables reside in `E:\CellGemma\paper\`: [paper/MANUSCRIPT.md](file:///E:/CellGemma/paper/MANUSCRIPT.md), [paper/RESULTS_SUMMARY.md](file:///E:/CellGemma/paper/RESULTS_SUMMARY.md), [paper/paper_summary.json](file:///E:/CellGemma/paper/paper_summary.json), `paper/tables/table1`–`table5`, `paper/figures/fig1`–`fig4` (`.png`/`.svg`), [paper/figures/graphical_abstract.png](file:///E:/CellGemma/paper/figures/graphical_abstract.png), and [paper/figures/GRAPHICAL_ABSTRACT_BIORENDER_GUIDE.md](file:///E:/CellGemma/paper/figures/GRAPHICAL_ABSTRACT_BIORENDER_GUIDE.md).

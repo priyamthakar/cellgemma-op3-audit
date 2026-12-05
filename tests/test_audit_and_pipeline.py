@@ -162,7 +162,8 @@ def test_grouped_cv_selection():
 def test_full_cpu_artifacts_and_no_test_or_unseen_leakage(fixture):
     f = fixture
     args = SimpleNamespace(bundle_dir=f.bd, out_dir=f.tmp/'out', test_donor='Donor 1',
-                           mode='dry_run_features', precomputed_ctrl_emb=None, force_tfidf=True)
+                           mode='dry_run_features', precomputed_ctrl_emb=None, force_tfidf=True,
+                           allow_unverified_bundle=True)
     train, test = tahoe.fold_indices(f.meta, args.test_donor)
     assert not (f.meta.iloc[train].donor_id == 'Donor 1').any()
     assert f.meta.iloc[train].is_seen_drug.all()
@@ -259,7 +260,8 @@ def test_unseen_subset_and_real_embedding_cache(fixture, monkeypatch):
     monkeypatch.setattr(tahoe, 'tahoe_embeddings', embed)
     args = SimpleNamespace(bundle_dir=f.bd, out_dir=f.tmp/'real', test_donor='Donor 1',
         mode='tahoex1', precomputed_ctrl_emb=None, save_ctrl_emb=f.tmp/'ctrl.npz',
-        force_tfidf=True, gene_map_json=None, batch_size=8, drug_subset='unseen')
+        force_tfidf=True, gene_map_json=None, batch_size=8, drug_subset='unseen',
+        allow_unverified_bundle=True)
     first = tahoe.run(args)
     np.testing.assert_array_equal(calls[0], b['X_ctrl_counts'])
     assert first['n_strata'] == 1 and first['drug_subset'] == 'unseen'
@@ -606,4 +608,16 @@ def test_qlora_every_step_local_hf_cadence_and_emergency_flush(tmp_path, monkeyp
         ))
     assert exc_info.value.code == 128 + int(signal.SIGTERM)
     assert sig_pushed == [1]
+
+
+def test_constant_pearson_is_nan_and_script04_requires_manifest(fixture):
+    assert np.isnan(audit._safe_pearson([1.0, 1.0, 1.0], [1.0, 2.0, 3.0]))
+    f = fixture
+    args = SimpleNamespace(
+        bundle_dir=f.bd, out_dir=f.tmp / 'strict_manifest', test_donor='Donor 1',
+        mode='dry_run_features', precomputed_ctrl_emb=None, force_tfidf=True,
+    )
+    with pytest.raises(ValueError, match='Missing bundle checksum manifest'):
+        tahoe.run(args)
+
 

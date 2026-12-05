@@ -532,3 +532,39 @@ def test_strict_gate_and_factorial_provenance_reject_none_fields(tmp_path):
     rescue = paper.evaluate_qlora_rescue(groups, sources, 20, 42, [f"D{k:02}" for k in range(28)], None, canonical_ids={}, bundle_sha=bsha)
     assert rescue["donor1"]["status"] == "UNAVAILABLE"
     assert any("Missing canonical unseen stratum IDs" in i for i in rescue["donor1"]["certification_issues"])
+
+
+def test_provenance_audit_verifies_local_adapter_and_npz_hashes(tmp_path):
+    from src.cellgemma_client import sha256_directory
+    root = tmp_path / "results"
+    bsha = make_bundle(tmp_path)
+    for donor in range(1, 4):
+        for method in paper.FROZEN:
+            save_run(root / f"donor{donor}_unseen_pinned" / ("causal_" + method), donor, bundle_sha=bsha)
+        fdir = root / f"donor{donor}_qlora_factorial"
+        adir = fdir / "adapter" / "adapter"
+        adir.mkdir(parents=True, exist_ok=True)
+        (adir / "adapter_model.safetensors").write_bytes(f"weights_d{donor}".encode())
+        dir_sha = sha256_directory(adir)
+        for method, effect in zip(paper.FACTORIAL, [0, .02, .03, .11]):
+            mdir = fdir / ("causal_" + method)
+            save_run(mdir, donor, effect, bundle_sha=bsha)
+            edir = fdir / method
+            edir.mkdir(parents=True, exist_ok=True)
+            np.savez_compressed(edir / "predictions.npz", pred_expr=np.ones((2, 3), np.float32))
+            rp_src = mdir / "run_summary.json"
+            payload = json.loads(rp_src.read_text())
+            if "qlora_" in method:
+                payload["lora_adapter_sha256"] = dir_sha
+            (edir / "run_summary.json").write_text(json.dumps(payload))
+    _, sources, _ = paper.discover(root)
+    ok = paper.provenance_audit(root, sources, bundle_dir=tmp_path / "data" / "op3_raw_pc_pseudobulk")
+    assert ok["all_factorial_local_binaries_present"] is True
+    assert ok["all_factorial_local_hashes_verified"] is True
+    assert ok["factorial_provenance_scope"] == "metadata_stage1_and_local_binary_hashes_verified"
+
+    (root / "donor2_qlora_factorial" / "adapter" / "adapter" / "adapter_model.safetensors").write_bytes(b"tampered")
+    bad = paper.provenance_audit(root, sources, bundle_dir=tmp_path / "data" / "op3_raw_pc_pseudobulk")
+    assert bad["all_factorial_local_binaries_present"] is True
+    assert bad["all_factorial_local_hashes_verified"] is False
+    assert bad["factorial_provenance_scope"] == "metadata_and_stage1_hashes_verified"

@@ -332,7 +332,7 @@ def tahoe_embeddings(ctrl, genes, map_path, batch_size=8, attn_impl='auto'):
 
 
 def run(args):
-    verify_bundle_checksums(args.bundle_dir)
+    verify_bundle_checksums(args.bundle_dir, require_manifest=not getattr(args, 'allow_unverified_bundle', False))
     started = time.perf_counter()
     np.random.seed(42)
     bundle_path = args.bundle_dir/'op3_pseudobulk_bundle.npz'
@@ -443,6 +443,7 @@ def main():
     ap.add_argument('--attn-impl', choices=['auto', 'torch'], default='auto')
     ap.add_argument('--batch-size', type=int, default=8)
     ap.add_argument('--force-tfidf', action='store_true')
+    ap.add_argument('--allow-unverified-bundle', action='store_true')
     run(ap.parse_args())
 
 if __name__ == '__main__':

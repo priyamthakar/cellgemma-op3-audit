@@ -201,7 +201,7 @@ def main() -> None:
         )
 
     df = pd.DataFrame(summary_rows)
-    df.to_csv(args.out_dir / "cap_sensitivity_summary.csv", index=False)
+    atomic_write_text(args.out_dir / "cap_sensitivity_summary.csv", df.to_csv(index=False))
     paired = pd.DataFrame(paired_rows)
     triggers = []
     for sid, group in paired.groupby("stratum_id"):
@@ -210,7 +210,7 @@ def main() -> None:
         triggers.append({"stratum_id": sid, **flags})
         for key, value in flags.items():
             paired.loc[paired["stratum_id"] == sid, key] = value
-    paired.to_csv(args.out_dir / "per_stratum_cap_metrics.csv", index=False)
+    atomic_write_text(args.out_dir / "per_stratum_cap_metrics.csv", paired.to_csv(index=False))
     bycap = {r["cap_tokens"]: r for r in summary_rows}
     flags = materiality_flags(bycap[2048]["mean_delta_natlog_pearson"], bycap[8192]["mean_delta_natlog_pearson"], bycap[2048]["mean_delta_natlog_rmse"], bycap[8192]["mean_delta_natlog_rmse"])
     atomic_write_text(

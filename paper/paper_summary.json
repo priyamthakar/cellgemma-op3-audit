@@ -16,6 +16,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": "86d070af76f116cc8cd4a92a0ce7793a9525b7a912ef24a204762673dd12ce27",
         "provenance": "pinned"
       },
       {
@@ -28,6 +29,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": "be53cd696a296e94c8ae4b8bed407af024b9a2d11ab8c3ebb9fca30b6019bedd",
         "provenance": "pinned"
       },
       {
@@ -40,6 +42,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": "be53cd696a296e94c8ae4b8bed407af024b9a2d11ab8c3ebb9fca30b6019bedd",
         "provenance": "pinned"
       },
       {
@@ -52,6 +55,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": "be53cd696a296e94c8ae4b8bed407af024b9a2d11ab8c3ebb9fca30b6019bedd",
         "provenance": "pinned"
       },
       {
@@ -64,6 +68,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": "be53cd696a296e94c8ae4b8bed407af024b9a2d11ab8c3ebb9fca30b6019bedd",
         "provenance": "pinned"
       },
       {
@@ -76,6 +81,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": null,
         "provenance": "pinned"
       },
       {
@@ -88,6 +94,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": null,
         "provenance": "pinned"
       },
       {
@@ -100,6 +107,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": null,
         "provenance": "pinned"
       },
       {
@@ -112,6 +120,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": null,
         "provenance": "pinned"
       },
       {
@@ -124,6 +133,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": null,
         "provenance": "pinned"
       },
       {
@@ -136,6 +146,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": null,
         "provenance": "pinned"
       },
       {
@@ -148,6 +159,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": null,
         "provenance": "pinned"
       },
       {
@@ -160,6 +172,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": null,
         "provenance": "pinned"
       },
       {
@@ -172,6 +185,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": null,
         "provenance": "pinned"
       },
       {
@@ -184,6 +198,7 @@
         "bundle_sha256": "158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26",
         "bundle_sha256_verified": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+        "stage1_generations_sha256": null,
         "provenance": "pinned"
       }
     ],
@@ -202,7 +217,12 @@
         "fold_mean_present_and_finite": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
         "local_predictions_npz_present": true,
+        "local_predictions_npz_valid": true,
+        "local_predictions_npz_sha256": "623672c713db27c64e44866ad118f76cb03422b4147e9ced932603423de27e68",
         "local_adapter_weights_present": null,
+        "local_adapter_dir_sha256": null,
+        "local_adapter_weights_sha256": null,
+        "local_adapter_hash_verified": null,
         "verified": true,
         "issues": []
       },
@@ -220,7 +240,12 @@
         "fold_mean_present_and_finite": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
         "local_predictions_npz_present": true,
+        "local_predictions_npz_valid": true,
+        "local_predictions_npz_sha256": "47af7233c6301d8d49bfdb2006d9a32d21e1599d7513ad3381b2f50030823509",
         "local_adapter_weights_present": null,
+        "local_adapter_dir_sha256": null,
+        "local_adapter_weights_sha256": null,
+        "local_adapter_hash_verified": null,
         "verified": true,
         "issues": []
       },
@@ -238,7 +263,12 @@
         "fold_mean_present_and_finite": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
         "local_predictions_npz_present": true,
+        "local_predictions_npz_valid": true,
+        "local_predictions_npz_sha256": "d1f21cff632e19ca26bd32d9c01b9424e210e1f8b27c7c52d769220302456571",
         "local_adapter_weights_present": true,
+        "local_adapter_dir_sha256": "58238b96f4328f3754cb91f45fc510a8b0c38ec4ae7f4561eb41e46fe95cf482",
+        "local_adapter_weights_sha256": "986a1523279545219cfcb98dff73a2ca88864f10133e390db874905ac5035f27",
+        "local_adapter_hash_verified": true,
         "verified": true,
         "issues": []
       },
@@ -256,7 +286,12 @@
         "fold_mean_present_and_finite": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
         "local_predictions_npz_present": true,
+        "local_predictions_npz_valid": true,
+        "local_predictions_npz_sha256": "7e50aabbc7d8b36841eebf3b1c027d580a2bca45ba3a16751e7a80259a904119",
         "local_adapter_weights_present": true,
+        "local_adapter_dir_sha256": "58238b96f4328f3754cb91f45fc510a8b0c38ec4ae7f4561eb41e46fe95cf482",
+        "local_adapter_weights_sha256": "986a1523279545219cfcb98dff73a2ca88864f10133e390db874905ac5035f27",
+        "local_adapter_hash_verified": true,
         "verified": true,
         "issues": []
       },
@@ -274,7 +309,12 @@
         "fold_mean_present_and_finite": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
         "local_predictions_npz_present": true,
+        "local_predictions_npz_valid": true,
+        "local_predictions_npz_sha256": "038234d6f859d1ad887885b8604f285c5dda932ce385d036160008264bbbac33",
         "local_adapter_weights_present": null,
+        "local_adapter_dir_sha256": null,
+        "local_adapter_weights_sha256": null,
+        "local_adapter_hash_verified": null,
         "verified": true,
         "issues": []
       },
@@ -292,7 +332,12 @@
         "fold_mean_present_and_finite": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
         "local_predictions_npz_present": true,
+        "local_predictions_npz_valid": true,
+        "local_predictions_npz_sha256": "8996850c92dc573f628433674dd6c87d4eefd8371efcefc3f698e0ef271cc8d1",
         "local_adapter_weights_present": null,
+        "local_adapter_dir_sha256": null,
+        "local_adapter_weights_sha256": null,
+        "local_adapter_hash_verified": null,
         "verified": true,
         "issues": []
       },
@@ -310,7 +355,12 @@
         "fold_mean_present_and_finite": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
         "local_predictions_npz_present": true,
+        "local_predictions_npz_valid": true,
+        "local_predictions_npz_sha256": "e5dd441cb181e18d98e5a96cd2af47c995516e196e74d172fa6d68c87afd5221",
         "local_adapter_weights_present": true,
+        "local_adapter_dir_sha256": "a332a62f176492abbd974f9286a5351756a9570e8c1728af21afcebc80f6ab18",
+        "local_adapter_weights_sha256": "0664c8361e066270c02d38324d4f50cbddc5264de2eac1bd7c7836ab39e76b14",
+        "local_adapter_hash_verified": true,
         "verified": true,
         "issues": []
       },
@@ -328,7 +378,12 @@
         "fold_mean_present_and_finite": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
         "local_predictions_npz_present": true,
+        "local_predictions_npz_valid": true,
+        "local_predictions_npz_sha256": "4377b7440daa83251697f80a798a212afb5d312d3c3ce266299cd9f998407096",
         "local_adapter_weights_present": true,
+        "local_adapter_dir_sha256": "a332a62f176492abbd974f9286a5351756a9570e8c1728af21afcebc80f6ab18",
+        "local_adapter_weights_sha256": "0664c8361e066270c02d38324d4f50cbddc5264de2eac1bd7c7836ab39e76b14",
+        "local_adapter_hash_verified": true,
         "verified": true,
         "issues": []
       },
@@ -346,7 +401,12 @@
         "fold_mean_present_and_finite": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
         "local_predictions_npz_present": true,
+        "local_predictions_npz_valid": true,
+        "local_predictions_npz_sha256": "f7cc714556ca2ab46ad6ad93b6cc01b56f1d36dc2bef15626e60f61b8c5002a3",
         "local_adapter_weights_present": null,
+        "local_adapter_dir_sha256": null,
+        "local_adapter_weights_sha256": null,
+        "local_adapter_hash_verified": null,
         "verified": true,
         "issues": []
       },
@@ -364,7 +424,12 @@
         "fold_mean_present_and_finite": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
         "local_predictions_npz_present": true,
+        "local_predictions_npz_valid": true,
+        "local_predictions_npz_sha256": "5331da829830c0a0aed85b1e58bd2a60c30d9734ba77e6510d92c316dcfb9f3a",
         "local_adapter_weights_present": null,
+        "local_adapter_dir_sha256": null,
+        "local_adapter_weights_sha256": null,
+        "local_adapter_hash_verified": null,
         "verified": true,
         "issues": []
       },
@@ -382,7 +447,12 @@
         "fold_mean_present_and_finite": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
         "local_predictions_npz_present": true,
+        "local_predictions_npz_valid": true,
+        "local_predictions_npz_sha256": "4865cdc5d074f9dff5f465b3da2b4b75f12a1d5c7d4183e1272e265b4552e654",
         "local_adapter_weights_present": true,
+        "local_adapter_dir_sha256": "d0b1f554053289800cb0e60c08d6f731008df2c8e44ed5916364ee5d532a5c48",
+        "local_adapter_weights_sha256": "59c67f95587496bc182a0882ceec0b82c7e223709a709b7dedb3e16821e4596e",
+        "local_adapter_hash_verified": true,
         "verified": true,
         "issues": []
       },
@@ -400,15 +470,21 @@
         "fold_mean_present_and_finite": true,
         "resolved_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
         "local_predictions_npz_present": true,
+        "local_predictions_npz_valid": true,
+        "local_predictions_npz_sha256": "dc46c7dff09a2138199521ae514e2bd8703082c9e4444431927fb7116df561fa",
         "local_adapter_weights_present": true,
+        "local_adapter_dir_sha256": "d0b1f554053289800cb0e60c08d6f731008df2c8e44ed5916364ee5d532a5c48",
+        "local_adapter_weights_sha256": "59c67f95587496bc182a0882ceec0b82c7e223709a709b7dedb3e16821e4596e",
+        "local_adapter_hash_verified": true,
         "verified": true,
         "issues": []
       }
     ],
     "all_calibration_checks_verified": true,
     "all_factorial_provenance_verified": true,
-    "factorial_provenance_scope": "metadata_and_stage1_hashes_verified",
-    "all_factorial_local_binaries_present": true
+    "factorial_provenance_scope": "metadata_stage1_and_local_binary_hashes_verified",
+    "all_factorial_local_binaries_present": true,
+    "all_factorial_local_hashes_verified": true
   },
   "is_complete_campaign_3donor_pinned": true,
   "qlora_rescue_evaluation": {
@@ -2356,6 +2432,179 @@
           "summary_note": "Equal-donor unweighted mean across per-donor clean_baselines_summary.csv"
         }
       ]
+    }
+  },
+  "posthoc_controls": {
+    "pathway_ci_summary": {
+      "total_matched_minus_reassigned_intervals": 108,
+      "strictly_positive": 0,
+      "strictly_negative": 1,
+      "spanning_zero": 107,
+      "positive_records": [],
+      "negative_records": [
+        {
+          "donor": "Donor 1",
+          "group": "factorial",
+          "method": "eval_4bit_off_op3_local",
+          "condition": "Matched_minus_Reassigned",
+          "pathway": "ifna",
+          "estimate": -0.4182813355227149,
+          "ci95_lo": -0.7013338399565752,
+          "ci95_hi": -0.08146870528372026,
+          "n_finite_boot": 1000
+        }
+      ]
+    },
+    "celltype_meanshift_unseen": [
+      {
+        "metric": "delta_natlog_pearson",
+        "estimate": 0.2797082089823326,
+        "ci95_lo": 0.2056248034645245,
+        "ci95_hi": 0.3428870621728268,
+        "n_drugs": 28,
+        "status": "ok",
+        "ci_note": "CI conditional on the observed OP3 donors; equal donor and equal drug weighting",
+        "n_donors_present": 3,
+        "donors_included": "Donor 1;Donor 2;Donor 3"
+      },
+      {
+        "metric": "delta_natlog_rmse",
+        "estimate": 0.02915186589235445,
+        "ci95_lo": 0.025882840802056526,
+        "ci95_hi": 0.03329463193718931,
+        "n_drugs": 28,
+        "status": "ok",
+        "ci_note": "CI conditional on the observed OP3 donors; equal donor and equal drug weighting",
+        "n_donors_present": 3,
+        "donors_included": "Donor 1;Donor 2;Donor 3"
+      }
+    ],
+    "groupedcv_ridge_minus_celltype_meanshift_unseen": [
+      {
+        "metric": "delta_natlog_pearson",
+        "estimate": -0.009650213244139413,
+        "ci95_lo": -0.022400949898527672,
+        "ci95_hi": 0.005053674361327312,
+        "n_drugs": 28,
+        "status": "ok",
+        "ci_note": "CI conditional on the observed OP3 donors; equal donor and equal drug weighting",
+        "n_donors_present": 3,
+        "donors_included": "Donor 1;Donor 2;Donor 3"
+      },
+      {
+        "metric": "delta_natlog_rmse",
+        "estimate": 0.00016019989739875462,
+        "ci95_lo": -6.305012249681078e-05,
+        "ci95_hi": 0.00036657685150349545,
+        "n_drugs": 28,
+        "status": "ok",
+        "ci_note": "CI conditional on the observed OP3 donors; equal donor and equal drug weighting",
+        "n_donors_present": 3,
+        "donors_included": "Donor 1;Donor 2;Donor 3"
+      }
+    ],
+    "celltype_meanshift_seen": [
+      {
+        "metric": "delta_natlog_pearson",
+        "estimate": 0.3664085545562288,
+        "ci95_lo": 0.32855308765719954,
+        "ci95_hi": 0.40340150802538904,
+        "n_drugs": 110,
+        "status": "ok",
+        "ci_note": "CI conditional on the observed OP3 donors; equal donor and equal drug weighting",
+        "n_donors_present": 3,
+        "donors_included": "Donor 1;Donor 2;Donor 3"
+      },
+      {
+        "metric": "delta_natlog_rmse",
+        "estimate": 0.02839003141517033,
+        "ci95_lo": 0.02669145115468742,
+        "ci95_hi": 0.030389362184772253,
+        "n_drugs": 110,
+        "status": "ok",
+        "ci_note": "CI conditional on the observed OP3 donors; equal donor and equal drug weighting",
+        "n_donors_present": 3,
+        "donors_included": "Donor 1;Donor 2;Donor 3"
+      }
+    ],
+    "tahoex1_paired_expr_raw_minus_tx1_unseen": [
+      {
+        "metric": "delta_natlog_pearson",
+        "estimate": 0.014464052711994713,
+        "ci95_lo": 0.0097880921166503,
+        "ci95_hi": 0.018680678458036663,
+        "n_drugs": 28,
+        "status": "ok",
+        "ci_note": "CI conditional on the observed OP3 donors; equal donor and equal drug weighting",
+        "n_donors_present": 3,
+        "donors_included": "Donor 1;Donor 2;Donor 3"
+      },
+      {
+        "metric": "delta_natlog_rmse",
+        "estimate": -0.0003828888144804902,
+        "ci95_lo": -0.00046020099286601013,
+        "ci95_hi": -0.00030272577777330816,
+        "n_drugs": 28,
+        "status": "ok",
+        "ci_note": "CI conditional on the observed OP3 donors; equal donor and equal drug weighting",
+        "n_donors_present": 3,
+        "donors_included": "Donor 1;Donor 2;Donor 3"
+      }
+    ],
+    "tahoex1_paired_expr_raw_minus_tx1_seen": [
+      {
+        "metric": "delta_natlog_pearson",
+        "estimate": 0.013074266047256932,
+        "ci95_lo": 0.010426727507421879,
+        "ci95_hi": 0.015716070354555453,
+        "n_drugs": 110,
+        "status": "ok",
+        "ci_note": "CI conditional on the observed OP3 donors; equal donor and equal drug weighting",
+        "n_donors_present": 3,
+        "donors_included": "Donor 1;Donor 2;Donor 3"
+      },
+      {
+        "metric": "delta_natlog_rmse",
+        "estimate": -0.0002932476817691029,
+        "ci95_lo": -0.0003375315998582182,
+        "ci95_hi": -0.00024784152702628064,
+        "n_drugs": 110,
+        "status": "ok",
+        "ci_note": "CI conditional on the observed OP3 donors; equal donor and equal drug weighting",
+        "n_donors_present": 3,
+        "donors_included": "Donor 1;Donor 2;Donor 3"
+      }
+    ],
+    "oracle_equal_drug_and_true_magnitude_rmse": {
+      "Donor 1": {
+        "oracle_stratum_rmse": 0.02454139290449138,
+        "oracle_equal_drug_rmse": 0.02455141362346088,
+        "true_magnitude_stratum_rmse": 0.015184861917553968,
+        "true_magnitude_equal_drug_rmse": 0.015124108955244363
+      },
+      "Donor 2": {
+        "oracle_stratum_rmse": 0.026030741506614365,
+        "oracle_equal_drug_rmse": 0.026382379028724416,
+        "true_magnitude_stratum_rmse": 0.015994820752642122,
+        "true_magnitude_equal_drug_rmse": 0.0161011172225767
+      },
+      "Donor 3": {
+        "oracle_stratum_rmse": 0.03249701913272109,
+        "oracle_equal_drug_rmse": 0.032101666258226726,
+        "true_magnitude_stratum_rmse": 0.01689720904963805,
+        "true_magnitude_equal_drug_rmse": 0.016717801357186392
+      }
+    },
+    "qlora_sign_acc_matched_minus_length_null_gain": {
+      "metric": "sign_acc_matched_minus_length_null_gain",
+      "estimate": 0.00673504776350973,
+      "ci95_lo": -0.011204782106938472,
+      "ci95_hi": 0.02512938370673242,
+      "n_drugs": 28,
+      "status": "ok",
+      "ci_note": "CI conditional on the observed OP3 donors; equal donor and equal drug weighting",
+      "n_donors_present": 3,
+      "donors_included": "Donor 1;Donor 2;Donor 3"
     }
   },
   "stage1_diagnostics": [
