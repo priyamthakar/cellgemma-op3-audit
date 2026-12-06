@@ -24,12 +24,13 @@ python scripts\00_prepare_op3_pseudobulk.py `
   --out-dir "E:\CellGemma\data\op3_raw_pc_pseudobulk" `
   --use-raw-counts `
   --protein-coding-only `
-  --target-depth 1543.0
+  --target-depth 1543.0 `
+  --revision 6212145e0131d3744171739ea5232afc6aaa7c76
 ```
 
 **Pass Gate for Phase 0:**
-- All tests pass (`0` failed).
-- `data/op3_raw_pc_pseudobulk/bundle_checksums.json`, `normalization_audit.json`, `op3_pseudobulk_meta.csv`, `op3_pseudobulk_bundle.npz`, and `fold_mean_deltas.json` exist and pass `verify_bundle_checksums()`.
+- `110/110` `pytest` tests pass (`0` failed).
+- `data/op3_raw_pc_pseudobulk/bundle_checksums.json`, `normalization_audit.json`, `op3_pseudobulk_meta.csv`, `op3_pseudobulk_bundle.npz`, and `fold_mean_deltas.json` exist and pass `verify_bundle_checksums()`, with finite nonnegative integer UMI counts verified (`raw_counts_validated_nonnegative_int: true`).
 - `13,691` protein-coding genes, integer raw counts normalized to depth `1,543` + `log1p`, `24` pure DMSO controls, and `104`, `104`, and `107` unseen strata across Donors 1–3 (`28` common unseen drugs).
 
 ---
@@ -37,13 +38,16 @@ python scripts\00_prepare_op3_pseudobulk.py `
 ## Phase 1 — Remote A100 Environment Setup
 
 1. Open your remote GPU workspace (`<YOUR_CLOUD_WORKSPACE_URL>`), attach an **A100 80GB**, and authorize your SSH public key (`<YOUR_SSH_PUBLIC_KEY>`) in `~/.ssh/authorized_keys` if connecting via `cloudflared` tunnel.
-2. Upload the codebase and canonical `data/op3_raw_pc_pseudobulk/` bundle to `/project/CellGemma`, then run preflight:
+2. Upload the codebase and canonical `data/op3_raw_pc_pseudobulk/` bundle to `/project/CellGemma` (all `remote/*.sh` launchers enforce LF line endings via `.gitattributes`), then run bootstrap and preflight:
 
 ```bash
 cd /project/CellGemma
 export HF_SYNC_REPO="<your-org-or-user>/<private-repo>"
+# Creates .venv and runs .venv/bin/python remote/preflight.py automatically;
+# pass --with-tahoex1 when provisioning the separate .venv_tahoex1 environment for Phase 4.
 bash remote/bootstrap_a100.sh
-python remote/preflight.py
+# Manual re-check if needed:
+.venv/bin/python remote/preflight.py
 ```
 
 **Verified A100 Inference Requirement:** Always use the verified manual KV-cache loop (`cache=` + `logits_to_keep=1` + CPU sampler) implemented in [src/cellgemma_client.py](file:///E:/CellGemma/src/cellgemma_client.py); do not use `model.generate()` at `batch_size >= 2` or `vllm`.
@@ -63,6 +67,7 @@ python remote/preflight.py
 
 3. **Job 2 & Job 6 (Pinned Frozen Replication Across Donors 1, 2, 3):**
    Run [remote/run_job6_donor1_pinned.sh](file:///E:/CellGemma/remote/run_job6_donor1_pinned.sh) and [remote/run_job2_donors23_frozen.sh](file:///E:/CellGemma/remote/run_job2_donors23_frozen.sh) at pinned HF revision `6212145e0131d3744171739ea5232afc6aaa7c76` (`max_new_tokens=2048`), evaluating all `5` frozen arms (`strict_zs_tahoe`, `calibrated_fold_local_{tahoe,sciplex,parse,op3_local}`) and both exact-control causal gates (`--n-perms 20 --n-uniform-perms 200 --n-boot 1000 --seed 42`) via [scripts/05_causal_control_and_baselines.py](file:///E:/CellGemma/scripts/05_causal_control_and_baselines.py).
+   *(Note: Legacy pre-amendment launchers [remote/run_donor1.sh](file:///E:/CellGemma/remote/run_donor1.sh), [remote/run_donor1_frozen_pilot.sh](file:///E:/CellGemma/remote/run_donor1_frozen_pilot.sh), [remote/run_donor1_stage34.sh](file:///E:/CellGemma/remote/run_donor1_stage34.sh), and [remote/run_confirmation.sh](file:///E:/CellGemma/remote/run_confirmation.sh) are retained for historical auditability only and are superseded by `run_job1_parity_and_cap.sh`, `run_job6_donor1_pinned.sh`, `run_job2_donors23_frozen.sh`, `run_job3_tahoex1.sh`, and `run_qlora_donor.sh`.)*
 
 ---
 
@@ -76,7 +81,7 @@ bash remote/run_qlora_donor.sh "Donor 2" donor2 --allow-negative-stage1-gate
 bash remote/run_qlora_donor.sh "Donor 3" donor3 --allow-negative-stage1-gate
 ```
 
-Each donor pipeline executes:
+Each donor pipeline executes (default `EVAL_BATCH_SIZE=8`, validating fold artifact provenance against pinned revision `expected_revision=6212145e0131d3744171739ea5232afc6aaa7c76`):
 1. Single-longest-example VRAM smoke test (`--vram-smoke-test`).
 2. 2-epoch 4-bit NF4 QLoRA fine-tuning (`r=16`, `batch_size=1`, `grad_accum=16`, `lr=2e-4`, `max_seq_len=8192`, Eq. M.8 interleaved targets).
 3. Mandatory 4-bit greedy KV-cache parity gates (`parity_4bit_adapter_off.json` and `parity_4bit_qlora_on.json`).
@@ -86,21 +91,22 @@ Each donor pipeline executes:
 
 ## Phase 4 — `Tahoe-x1 (Tx1-70M)` & Clean Raw-Expression Controls
 
-Run [remote/run_job3_tahoex1.sh](file:///E:/CellGemma/remote/run_job3_tahoex1.sh) (`scripts/04_run_tahoex1_control.py`) to compare `Tx1-70M` control embeddings + RDKit Morgan drug fingerprints against matched `expr_raw` Ridge across Donors 1–3 (`unseen` and `seen` splits), plus clean `FoldLocal_MeanShift`, `GroupedCV_Ridge`, and `SameDrug_TrainDonor_Mean` baselines in `results_raw_pc/baselines_only/`.
+Run [remote/run_job3_tahoex1.sh](file:///E:/CellGemma/remote/run_job3_tahoex1.sh) ([scripts/04_run_tahoex1_control.py](file:///E:/CellGemma/scripts/04_run_tahoex1_control.py)) to compare `Tx1-70M` control embeddings + RDKit Morgan drug fingerprints against matched `expr_raw` Ridge across Donors 1–3 (`unseen` and `seen` splits), plus clean `FoldLocal_MeanShift`, `GroupedCV_Ridge`, and `SameDrug_TrainDonor_Mean` baselines in `results_raw_pc/baselines_only/`. `scripts/04_run_tahoex1_control.py` enforces `bundle_checksums.json` verification by default (`--allow-unverified-bundle` is reserved exclusively for synthetic/unmanifested test fixtures).
 
 ---
 
 ## Phase 5 — Local CPU Causal Standardization, Aggregation & Verification
 
-1. Optionally synchronize remote Donor 2/3 LFS checkpoints and prediction caches locally via [remote/hf_sync.py](file:///E:/CellGemma/remote/hf_sync.py) so all factorial binaries pass local verification (`all_factorial_local_binaries_present=true`).
+1. Synchronize remote Donor 2/3 LFS checkpoints and prediction caches locally via [remote/hf_sync.py](file:///E:/CellGemma/remote/hf_sync.py) so all factorial binaries and digests pass local verification (`all_factorial_local_binaries_present=true`, `all_factorial_local_hashes_verified=true`, `factorial_provenance_scope="metadata_stage1_and_local_binary_hashes_verified"`).
 2. Upgrade/verify any frozen causal-control CSVs on local CPU so all 27 arms share the uniform 32-column schema via [scripts/05_causal_control_and_baselines.py](file:///E:/CellGemma/scripts/05_causal_control_and_baselines.py).
-3. Run deterministic publication aggregation and full unit tests locally (`110` tests):
+3. Run deterministic publication aggregation and full unit tests locally (`110` passing `pytest` tests); `scripts\07_aggregate_paper_results.py` accepts optional `--bundle-dir` (defaulting to `data/op3_raw_pc_pseudobulk`) to populate `posthoc_controls` and verify local binary SHA-256 digests:
 
 ```powershell
 cd E:\CellGemma
 python scripts\07_aggregate_paper_results.py `
   --results-root results_raw_pc `
   --out-dir paper `
+  --bundle-dir data\op3_raw_pc_pseudobulk `
   --n-boot 2000 `
   --seed 42 `
   --require-complete-campaign

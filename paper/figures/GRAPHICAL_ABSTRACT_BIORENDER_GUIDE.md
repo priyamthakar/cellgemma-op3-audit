@@ -70,3 +70,7 @@ QLoRA + Tahoe: 0.078 · GT lists aid Stage-2
 ```text
 Mean-shift calibration and linear regularization outperform generative Stage-1 modeling on primary PBMCs
 ```
+
+## Companion raster note
+
+The companion rendered image at `paper/figures/graphical_abstract.png` is `1672 × 941 px` (`16:9`). Against its `448 px` baseline (`Ridge Baseline`), rendered bars `2–5` are approximately `1`, `3`, `5`, and `2 px` shorter than strict linear proportionality; when rebuilding in BioRender or vector software, apply the exact linear signed widths tabulated above (`540`, `498`, `496`, `370`, `356`, and `−2 px`).

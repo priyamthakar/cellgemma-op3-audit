@@ -210,3 +210,30 @@ Secondary diagnostics: delta std ratio, across-stratum contraction, emitted
 fraction, IFN top/bottom responder signed errors. Pseudobulk variance does not
 establish single-cell variance preservation. Deliver clean_baselines_summary.csv,
 causal_control_summary.csv, and causal_control_summary.json with gate eligibility.
+
+## 6. Completed Campaign & Post-Hoc Controls Record (2026-12-05)
+
+1. **Completed Prespecified Execution:** All `15/15` frozen arms and all
+   `12/12` amended 2×2 factorial arms completed across Donors 1, 2, and 3
+   (`315` unseen test strata across `K = 28` common OP3-split unseen drugs,
+   `13,691` canonical HGNC protein-coding genes, pinned revision
+   `6212145e0131d3744171739ea5232afc6aaa7c76`, canonical bundle SHA-256
+   `158716983e958d32ae479bb7352224289230016f67919eb4376c33fec134df26`),
+   returning `NO_DRUG_SPECIFIC_STAGE1_SIGNAL` on `15/15` frozen donor-arm pairs
+   and `NO_RESCUE_SIGNAL` on both Donor 1 and the pooled 3-donor cohort.
+2. **Post-Hoc Controls Demarcation:** Secondary post-hoc checks added in
+   `paper/paper_summary.json` under `posthoc_controls`—specifically drug-blind
+   `CellType_MeanShift` (unseen `K = 28` and seen `K = 110`) and paired
+   `GroupedCV_Ridge - CellType_MeanShift`, paired `expr_raw - Tx1` contrasts
+   (unseen and seen), paired QLoRA sign-accuracy matched-minus-length-null gain
+   contrast, the `108`-interval exploratory pathway CI summary, and equal-drug
+   vs. true-magnitude Eq. M.8 oracle RMSE—are explicitly separated from the
+   prespecified gates in Sections 4–5 and did not alter any locked gate rule.
+3. **Final Verification Enforcement:** Raw integer UMI finiteness and
+   nonnegativity checks plus `--revision` pinning are enforced in
+   `scripts/00_prepare_op3_pseudobulk.py`, `bundle_checksums.json` verification
+   is enforced by default in `scripts/04_run_tahoex1_control.py`, and
+   `scripts/07_aggregate_paper_results.py` verifies local binary SHA-256 digests
+   across all factorial `predictions.npz` and `adapter_model.safetensors` files
+   (`all_factorial_local_hashes_verified=true`, backed by `110/110` passing
+   `pytest` unit and contract tests).
