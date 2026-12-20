@@ -1,12 +1,13 @@
 """
 Phase 0: Audit OP3 (GSE279945) h5ad normalization and export a compact pseudobulk bundle
-with strictly fold-local `mean_delta_global` dictionaries, exact locked panel gene indices
-from `E:\\Virtual Cell Paper`, CellGemma scale/vocab comparison, and SHA-256 bundle checksums.
+with strictly fold-local `mean_delta_global` dictionaries, locked panel gene indices,
+CellGemma scale/vocab comparison, and SHA-256 bundle checksums.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -27,11 +28,19 @@ from src.cellgemma_client import (
     top_genes,
 )
 
-DEFAULT_H5AD = Path(r"E:\Virtual Cell Paper\cmonge_reusability\data\op3\GSE279945_sc_counts_processed.h5ad")
-DEFAULT_MANIFEST = Path(r"E:\Virtual Cell Paper\cmonge_reusability\manifests\stage1_op3_manifest.json")
-DEFAULT_HALLMARK = Path(r"E:\Virtual Cell Paper\cmonge_reusability\manifests\hallmark_gene_sets.json")
-DEFAULT_PANEL_DIR = Path(r"E:\Virtual Cell Paper\cmonge_reusability\results_stage3_wp2_op3\checkpoints")
-DEFAULT_OUT = ROOT / "data" / "op3_pseudobulk"
+DEFAULT_H5AD = Path(
+    os.environ.get("OP3_H5AD_PATH", str(ROOT / "data" / "op3" / "GSE279945_sc_counts_processed.h5ad"))
+)
+DEFAULT_MANIFEST = Path(
+    os.environ.get("OP3_MANIFEST_PATH", str(ROOT / "data" / "manifests" / "stage1_op3_manifest.json"))
+)
+DEFAULT_HALLMARK = Path(
+    os.environ.get("OP3_HALLMARK_PATH", str(ROOT / "data" / "manifests" / "hallmark_gene_sets.json"))
+)
+DEFAULT_PANEL_DIR = Path(
+    os.environ.get("OP3_PANEL_CHECKPOINTS_DIR", str(ROOT / "data" / "panel_checkpoints"))
+)
+DEFAULT_OUT = ROOT / "data" / "op3_raw_pc_pseudobulk"
 
 DONORS = ["Donor 1", "Donor 2", "Donor 3"]
 LOCKED_CELL_TYPES = ["B cells", "Myeloid cells", "NK cells", "T cells"]

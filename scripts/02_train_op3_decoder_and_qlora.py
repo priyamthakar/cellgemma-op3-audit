@@ -838,7 +838,7 @@ def train_qlora_mode(args: argparse.Namespace) -> None:
     use_cuda_amp = model_device.type == "cuda" and torch.cuda.is_available()
 
     if resuming_ckpt:
-        st = torch.load(ckpt_dir / "trainer_state.pt", map_location="cpu", weights_only=False)
+        st = torch.load(ckpt_dir / "trainer_state.pt", map_location="cpu", weights_only=True)
         opt.load_state_dict(st["optimizer"])
         sched.load_state_dict(st["scheduler"])
         start_ep = int(st["epoch"])
