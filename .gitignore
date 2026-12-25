@@ -20,3 +20,6 @@ results_raw_pc/*
 .env
 docs/small_foundation_models_a100_guide.md
 NEXT_SESSION_HANDOFF.md
+paper/submission_paperforge_final/
+paper/submission_jcim_final/
+paper/submission_v2/
